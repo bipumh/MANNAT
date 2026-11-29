@@ -1,8 +1,12 @@
 import "server-only";
 
 import { getDb } from "@/lib/db";
+import {
+  computeFinancialStatus,
+  type ProjectFinancialStatus,
+} from "./financial-status";
 
-export type ProjectFinancialStatus = "on-track" | "watch" | "over-budget" | "no-budget";
+export type { ProjectFinancialStatus } from "./financial-status";
 
 export type ProjectProfitability = {
   budget: string | null;
@@ -25,8 +29,6 @@ type Row = {
   total_tasks: number;
   completed_tasks: number;
 };
-
-const WATCH_THRESHOLD = 0.8;
 
 /**
  * Project financial snapshot computed only from real data:
@@ -73,15 +75,10 @@ export async function getProjectProfitability(
   const budget = row.budget;
   const budgetNum = budget ? Number(budget) : null;
   const billableValue = Number(row.billable_value);
-
-  let status: ProjectFinancialStatus = "no-budget";
-  let remainingBudget: number | null = null;
-  if (budgetNum !== null) {
-    remainingBudget = budgetNum - billableValue;
-    if (billableValue > budgetNum) status = "over-budget";
-    else if (billableValue >= budgetNum * WATCH_THRESHOLD) status = "watch";
-    else status = "on-track";
-  }
+  const { status, remainingBudget } = computeFinancialStatus(
+    budgetNum,
+    billableValue,
+  );
 
   return {
     budget,

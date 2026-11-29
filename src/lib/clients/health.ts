@@ -1,8 +1,9 @@
 import "server-only";
 
 import { getDb } from "@/lib/db";
+import { computeClientHealth, type ClientHealthStatus } from "./health-status";
 
-export type ClientHealthStatus = "healthy" | "watch" | "attention";
+export type { ClientHealthStatus } from "./health-status";
 
 export type ClientHealth = {
   clientId: string;
@@ -68,8 +69,7 @@ export async function getClientHealth(
   return rows.map((row) => {
     const overdueInvoices = Number(row.overdue_invoices);
     const openTasks = Number(row.open_tasks);
-    const health: ClientHealthStatus =
-      overdueInvoices > 0 ? "attention" : openTasks > 0 ? "watch" : "healthy";
+    const health = computeClientHealth(overdueInvoices, openTasks);
 
     return {
       clientId: row.id,
